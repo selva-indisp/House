@@ -3,5 +3,6 @@ packages:
   - bff
 
 allowBuilds:
+  '@scarf/scarf': false
   sharp: false
   unrs-resolver: false

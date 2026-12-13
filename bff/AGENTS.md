@@ -27,4 +27,10 @@ A route handler can return a web `Response`, a `ReadableStream` or an async gene
 
 Nest's packages are ESM only, and this project is ESM too: relative imports end in `.js`, `__dirname` doesn't exist (use `import.meta.dirname`).
 
-In this project, `src/main.ts` creates the app and listens on `PORT` (4000 by default, so it doesn't clash with the Next.js web app on 3000), `src/app.module.ts` is the root module that imports the others, and `AppController` and `AppService` are samples. Tests are not set up yet. Formatting and linting use Biome from the repo root (`pnpm check`).
+In this project, `src/main.ts` creates the app and listens on `PORT` (4000 by default, so it doesn't clash with the Next.js web app on 3000), `src/app.module.ts` is the root module that imports the others, and `AppController` and `AppService` are samples. Tests run with Vitest (`pnpm test`).
+
+Every endpoint requires the `x-api-key` header to match `BFF_API_KEY`: `ApiKeyGuard` is registered for the whole app, so new endpoints are protected without extra code. `src/contentful` holds the only Contentful client; inject `CONTENTFUL_CLIENT` to read content. `src/config/env.ts` lists the environment variables the app needs to start.
+
+Scalar serves the API documentation at `/docs` (OpenAPI file at `/openapi.json`), set up in `src/docs/docs.ts` and left out when `VERCEL_ENV` is `production`. Response shapes are classes with `@ApiProperty`; give a new endpoint `@ApiOperation`, `@ApiOkResponse` and `@ApiCommonErrors`.
+
+Formatting and linting use Biome from the repo root (`pnpm check`).
