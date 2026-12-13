@@ -31,6 +31,6 @@ In this project, `src/main.ts` creates the app and listens on `PORT` (4000 by de
 
 Every endpoint requires the `x-api-key` header to match `BFF_API_KEY`: `ApiKeyGuard` is registered for the whole app, so new endpoints are protected without extra code. `src/contentful` holds the only Contentful client; inject `CONTENTFUL_CLIENT` to read content. `src/config/env.ts` lists the environment variables the app needs to start.
 
-Scalar serves the API documentation at `/docs` (OpenAPI file at `/openapi.json`), set up in `src/docs/docs.ts` and left out when `VERCEL_ENV` is `production`. Response shapes are classes with `@ApiProperty`; give a new endpoint `@ApiOperation`, `@ApiOkResponse` and `@ApiCommonErrors`.
+Scalar serves the API documentation at `/docs` (OpenAPI file at `/openapi.json`), set up in `src/docs/docs.ts`. Both are public in every environment, so never put keys or real customer details in descriptions or examples. Response shapes are classes with `@ApiProperty`; give a new endpoint `@ApiOperation`, `@ApiOkResponse` and `@ApiCommonErrors`.
 
 Formatting and linting use Biome from the repo root (`pnpm check`).

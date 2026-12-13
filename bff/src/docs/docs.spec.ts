@@ -44,7 +44,7 @@ describe('docs', () => {
     await app.close();
   });
 
-  describe('outside production', () => {
+  describe('on every environment', () => {
     beforeEach(start);
 
     it('serves the Scalar page without a key', async () => {
@@ -114,10 +114,11 @@ describe('docs', () => {
     });
   });
 
-  it('is switched off in production', async () => {
+  it('is available in production too', async () => {
     vi.stubEnv('VERCEL_ENV', 'production');
     await start();
-    await get('/docs').set('x-api-key', 'test-key').expect(404);
-    await get('/openapi.json').set('x-api-key', 'test-key').expect(404);
+    await get('/docs').expect(200);
+    await get('/openapi.json').expect(200);
+    await get('/jewels').expect(401);
   });
 });

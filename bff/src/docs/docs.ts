@@ -7,11 +7,10 @@ const SCALAR_SCRIPT = 'https://cdn.jsdelivr.net/npm/@scalar/api-reference@1.88.0
 
 /**
  * Serves the API documentation at /docs and its OpenAPI file at /openapi.json.
- * Guards don't run for these two, so they need no key, and production leaves them out.
+ * Guards don't run for these two, so anyone can open them without a key, in production too.
+ * They describe the API; its endpoints still need the key.
  */
 export function setupDocs(app: INestApplication) {
-  if (process.env.VERCEL_ENV === 'production') return;
-
   const config = new DocumentBuilder()
     .setTitle('House of AB API')
     .setDescription(
