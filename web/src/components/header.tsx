@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { categories } from '@/lib/products';
+import { AccountButton } from './auth/account-button';
 import { BagIcon, CloseIcon, HeartIcon, MenuIcon } from './icons';
 import { Logo } from './logo';
 import { useStore } from './store';
@@ -96,7 +97,7 @@ export function Header() {
             scrolled ? 'py-3' : 'py-5'
           }`}
         >
-          <div className="flex items-center gap-8">
+          <div className="-ml-3 flex items-center sm:ml-0 sm:gap-8">
             <button
               type="button"
               aria-label="Open menu"
@@ -105,6 +106,7 @@ export function Header() {
             >
               <MenuIcon size={22} />
             </button>
+            <AccountButton compact className="sm:hidden" />
             <nav aria-label="Primary" className="hidden items-center gap-5 lg:flex xl:gap-7">
               {NAV.slice(0, 4).map((item) => (
                 <Link
@@ -121,7 +123,7 @@ export function Header() {
 
           <Logo compact={scrolled} />
 
-          <div className="flex items-center justify-end gap-1 sm:gap-3">
+          <div className="-mr-3 flex items-center justify-end sm:mr-0 sm:gap-3">
             <Link
               href="/reels"
               aria-current={pathname === '/reels' ? 'page' : undefined}
@@ -139,10 +141,11 @@ export function Header() {
             >
               Our story
             </Link>
+            <AccountButton className="hidden sm:block" />
             <Link
               href="/wishlist"
               aria-label={`Wishlist, ${wishlist.length} items`}
-              className="relative grid size-11 place-items-center rounded-full text-forest-900 transition-colors hover:bg-mint-100"
+              className="relative grid size-11 place-items-center rounded-full text-forest-900 transition-colors hover:bg-mint-100 max-[359px]:hidden"
             >
               <HeartIcon size={21} />
               <CountBadge n={wishlist.length} />

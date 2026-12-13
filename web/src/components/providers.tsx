@@ -5,6 +5,8 @@ import { MotionConfig } from 'motion/react';
 import { usePathname } from 'next/navigation';
 import { type ReactNode, useEffect, useState } from 'react';
 import type { Product } from '@/lib/products';
+import { AuthProvider } from './auth/auth-provider';
+import { LoginDialog } from './auth/login-dialog';
 import { CartDrawer } from './cart-drawer';
 import { StoreProvider } from './store';
 
@@ -32,8 +34,11 @@ export function Providers({ products, children }: { products: Product[]; childre
   const content = (
     <MotionConfig reducedMotion="user" transition={{ ease: [0.22, 1, 0.36, 1] }}>
       <StoreProvider products={products}>
-        {children}
-        <CartDrawer />
+        <AuthProvider>
+          {children}
+          <CartDrawer />
+          <LoginDialog />
+        </AuthProvider>
       </StoreProvider>
     </MotionConfig>
   );
