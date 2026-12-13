@@ -8,4 +8,5 @@ async function bootstrap() {
   setupDocs(app);
   await app.listen(process.env.PORT ?? 4000);
 }
-await bootstrap();
+// Not awaited: Vercel only opens the port once this file has loaded, so awaiting it here hangs.
+void bootstrap();
