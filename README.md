@@ -16,6 +16,10 @@ pnpm dev:web      # web only
 pnpm dev:bff      # bff only
 ```
 
+Web reads jewels from the bff. Copy `web/.env.example` to `web/.env.local` and set `BFF_URL` and
+`BFF_API_KEY` (the same value as in `bff/.env`). `pnpm build` needs the bff to be running, because
+pages are built with its data.
+
 ## Quality
 
 Biome handles formatting and linting for the whole repo (`biome.json` at the root).

@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRef, useState } from 'react';
-import { getCategory, type Product, productImage } from '@/lib/products';
+import { getCategory, isArtwork, maxQty, type Product } from '@/lib/products';
 import { BagIcon, CheckIcon, MinusIcon, PlusIcon, ReturnIcon, StarIcon, TruckIcon } from './icons';
 import { Price, WishButton } from './product-card';
 import { useStore } from './store';
@@ -12,15 +12,15 @@ import { useStore } from './store';
 const EASE = [0.22, 1, 0.36, 1] as const;
 
 function Gallery({ product }: { product: Product }) {
-  const views = [productImage(product.slug), productImage(product.slug, true)];
+  const views = product.images;
   const [active, setActive] = useState(0);
   const [zoom, setZoom] = useState<{ x: number; y: number } | null>(null);
   const frame = useRef<HTMLDivElement>(null);
 
   return (
     <div className="flex flex-col-reverse gap-4 lg:sticky lg:top-28 lg:flex-row">
-      <div className="flex gap-3 lg:flex-col">
-        {views.map((src, i) => (
+      <div className="flex flex-wrap gap-3 lg:flex-col lg:flex-nowrap">
+        {views.map(({ src }, i) => (
           <button
             key={src}
             type="button"
@@ -33,7 +33,14 @@ function Gallery({ product }: { product: Product }) {
                 : 'opacity-60 hover:opacity-100'
             }`}
           >
-            <Image src={src} alt="" fill unoptimized className="object-cover" />
+            <Image
+              src={src}
+              alt=""
+              fill
+              sizes="80px"
+              unoptimized={isArtwork(src)}
+              className="object-cover"
+            />
           </button>
         ))}
       </div>
@@ -61,11 +68,11 @@ function Gallery({ product }: { product: Product }) {
             transition={{ duration: 0.8, ease: EASE }}
           >
             <Image
-              src={views[active]}
-              alt={product.name}
+              src={views[active].src}
+              alt={views[active].alt}
               fill
               priority
-              unoptimized
+              unoptimized={isArtwork(views[active].src)}
               sizes="(min-width: 1024px) 50vw, 100vw"
               className="object-cover transition-transform duration-500 ease-silk"
               style={{
@@ -130,6 +137,7 @@ export function ProductDetail({ product }: { product: Product }) {
   const [added, setAdded] = useState(false);
   const [needSize, setNeedSize] = useState(false);
   const category = getCategory(product.category);
+  const max = maxQty(product);
 
   const onAdd = () => {
     if (product.sizes?.length && !size) {
@@ -179,18 +187,20 @@ export function ProductDetail({ product }: { product: Product }) {
           {product.name}
         </motion.h1>
 
-        <motion.div {...stagger(2)} className="mt-4 flex items-center gap-3 text-sm text-muted">
-          <span className="flex gap-0.5 text-gold">
-            {[1, 2, 3, 4, 5].map((s) => (
-              <StarIcon
-                key={s}
-                size={15}
-                className={s <= Math.round(product.rating) ? '' : 'opacity-25'}
-              />
-            ))}
-          </span>
-          {product.rating.toFixed(1)} · {product.reviews} reviews
-        </motion.div>
+        {product.rating !== undefined && (
+          <motion.div {...stagger(2)} className="mt-4 flex items-center gap-3 text-sm text-muted">
+            <span className="flex gap-0.5 text-gold">
+              {[1, 2, 3, 4, 5].map((s) => (
+                <StarIcon
+                  key={s}
+                  size={15}
+                  className={s <= Math.round(product.rating ?? 0) ? '' : 'opacity-25'}
+                />
+              ))}
+            </span>
+            {product.rating.toFixed(1)} · {product.reviews} reviews
+          </motion.div>
+        )}
 
         <motion.div {...stagger(3)} className="mt-6">
           <Price product={product} large />
@@ -256,64 +266,73 @@ export function ProductDetail({ product }: { product: Product }) {
           </motion.div>
         )}
 
-        <motion.div {...stagger(7)} className="mt-8 flex gap-3">
-          <div className="flex items-center rounded-full border border-forest-900/20">
-            <button
-              type="button"
-              aria-label="Decrease quantity"
-              onClick={() => setQty((q) => Math.max(1, q - 1))}
-              className="grid size-12 place-items-center text-forest-900"
-            >
-              <MinusIcon size={16} />
-            </button>
-            <span className="relative w-6 overflow-hidden text-center tabular-nums">
-              <AnimatePresence mode="popLayout" initial={false}>
-                <motion.span
-                  key={qty}
-                  initial={{ y: 14, opacity: 0 }}
-                  animate={{ y: 0, opacity: 1 }}
-                  exit={{ y: -14, opacity: 0 }}
-                  className="inline-block"
-                >
-                  {qty}
-                </motion.span>
+        {max === 0 ? (
+          <motion.p
+            {...stagger(7)}
+            className="mt-8 rounded-full border border-forest-900/20 px-6 py-4 text-center text-sm font-semibold text-forest-900"
+          >
+            Sold out for now
+          </motion.p>
+        ) : (
+          <motion.div {...stagger(7)} className="mt-8 flex gap-3">
+            <div className="flex items-center rounded-full border border-forest-900/20">
+              <button
+                type="button"
+                aria-label="Decrease quantity"
+                onClick={() => setQty((q) => Math.max(1, q - 1))}
+                className="grid size-12 place-items-center text-forest-900"
+              >
+                <MinusIcon size={16} />
+              </button>
+              <span className="relative w-6 overflow-hidden text-center tabular-nums">
+                <AnimatePresence mode="popLayout" initial={false}>
+                  <motion.span
+                    key={qty}
+                    initial={{ y: 14, opacity: 0 }}
+                    animate={{ y: 0, opacity: 1 }}
+                    exit={{ y: -14, opacity: 0 }}
+                    className="inline-block"
+                  >
+                    {qty}
+                  </motion.span>
+                </AnimatePresence>
+              </span>
+              <button
+                type="button"
+                aria-label="Increase quantity"
+                onClick={() => setQty((q) => Math.min(max, q + 1))}
+                className="grid size-12 place-items-center text-forest-900"
+              >
+                <PlusIcon size={16} />
+              </button>
+            </div>
+            <button type="button" onClick={onAdd} className="btn btn-primary flex-1">
+              <AnimatePresence mode="wait" initial={false}>
+                {added ? (
+                  <motion.span
+                    key="added"
+                    initial={{ y: 20, opacity: 0 }}
+                    animate={{ y: 0, opacity: 1 }}
+                    exit={{ y: -20, opacity: 0 }}
+                    className="flex items-center gap-2"
+                  >
+                    <CheckIcon size={18} /> Added to bag
+                  </motion.span>
+                ) : (
+                  <motion.span
+                    key="add"
+                    initial={{ y: 20, opacity: 0 }}
+                    animate={{ y: 0, opacity: 1 }}
+                    exit={{ y: -20, opacity: 0 }}
+                    className="flex items-center gap-2"
+                  >
+                    <BagIcon size={18} /> Add to bag
+                  </motion.span>
+                )}
               </AnimatePresence>
-            </span>
-            <button
-              type="button"
-              aria-label="Increase quantity"
-              onClick={() => setQty((q) => Math.min(10, q + 1))}
-              className="grid size-12 place-items-center text-forest-900"
-            >
-              <PlusIcon size={16} />
             </button>
-          </div>
-          <button type="button" onClick={onAdd} className="btn btn-primary flex-1">
-            <AnimatePresence mode="wait" initial={false}>
-              {added ? (
-                <motion.span
-                  key="added"
-                  initial={{ y: 20, opacity: 0 }}
-                  animate={{ y: 0, opacity: 1 }}
-                  exit={{ y: -20, opacity: 0 }}
-                  className="flex items-center gap-2"
-                >
-                  <CheckIcon size={18} /> Added to bag
-                </motion.span>
-              ) : (
-                <motion.span
-                  key="add"
-                  initial={{ y: 20, opacity: 0 }}
-                  animate={{ y: 0, opacity: 1 }}
-                  exit={{ y: -20, opacity: 0 }}
-                  className="flex items-center gap-2"
-                >
-                  <BagIcon size={18} /> Add to bag
-                </motion.span>
-              )}
-            </AnimatePresence>
-          </button>
-        </motion.div>
+          </motion.div>
+        )}
 
         <motion.ul
           {...stagger(8)}

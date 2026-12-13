@@ -6,10 +6,10 @@ import { HeartIcon } from '@/components/icons';
 import { ProductCard } from '@/components/product-card';
 import { SplitHeading } from '@/components/reveal';
 import { useStore } from '@/components/store';
-import { getProduct, type Product } from '@/lib/products';
+import type { Product } from '@/lib/products';
 
 export default function WishlistPage() {
-  const { wishlist } = useStore();
+  const { wishlist, getProduct } = useStore();
   const items = wishlist.map(getProduct).filter((p): p is Product => Boolean(p));
 
   return (

@@ -2,7 +2,7 @@
 
 import { motion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
-import { getProduct } from '@/lib/products';
+import { useStore } from '@/components/store';
 import { type Reel, reelDateLabel, reelPoster, reelRelativeLabel, reelVideo } from '@/lib/reels';
 import {
   isReelPlayerOpen,
@@ -40,7 +40,7 @@ export function ReelCard({
   const bar = useRef<HTMLSpanElement>(null);
   const [playing, setPlaying] = useState(false);
   const [label, setLabel] = useState(() => reelDateLabel(reel.publishedAt));
-  const product = getProduct(reel.products[0]);
+  const product = useStore().getProduct(reel.products[0]);
 
   useVideoProgress(video, bar, playing);
 

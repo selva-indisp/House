@@ -16,7 +16,8 @@ import {
 } from '@/components/icons';
 import { ProductCard } from '@/components/product-card';
 import { Parallax, Reveal, SplitHeading } from '@/components/reveal';
-import { type CategorySlug, categories, productImage, products, productsIn } from '@/lib/products';
+import { useStore } from '@/components/store';
+import { type CategorySlug, categories, productImage } from '@/lib/products';
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -51,6 +52,7 @@ export function WordMarquee() {
 /* ---------------- Category trio ---------------- */
 
 export function CategoryTrio() {
+  const { products } = useStore();
   return (
     <section className="container-x py-24 sm:py-32">
       <div className="flex flex-col items-start justify-between gap-6 md:flex-row md:items-end">
@@ -98,7 +100,7 @@ export function CategoryTrio() {
               <div className="absolute inset-0 bg-gradient-to-t from-forest-950/75 via-forest-950/10 to-transparent transition-opacity duration-700 group-hover:opacity-90" />
               <div className="absolute inset-x-0 bottom-0 p-7 text-ivory">
                 <p className="text-[0.68rem] font-semibold uppercase tracking-[0.28em] text-gold-soft">
-                  0{i + 1} · {productsIn(c.slug).length} pieces
+                  0{i + 1} · {products.filter((p) => p.category === c.slug).length} pieces
                 </p>
                 <h3 className="mt-2 font-display text-5xl">{c.name}</h3>
                 <div className="grid grid-rows-[0fr] transition-[grid-template-rows] duration-700 ease-silk group-hover:grid-rows-[1fr]">
@@ -131,11 +133,12 @@ const TABS: { id: CategorySlug | 'all'; label: string }[] = [
 ];
 
 export function CraftedTabs() {
+  const { products } = useStore();
   const [tab, setTab] = useState<(typeof TABS)[number]['id']>('all');
   const list =
     tab === 'all'
       ? products.filter((p) => p.badge === 'Bestseller' || p.badge === 'New').slice(0, 8)
-      : productsIn(tab).slice(0, 8);
+      : products.filter((p) => p.category === tab).slice(0, 8);
 
   return (
     <section className="bg-mint-50 py-24 sm:py-32">
@@ -289,9 +292,9 @@ export function EditBanner() {
 /* ---------------- New arrivals rail ---------------- */
 
 export function NewArrivals() {
+  const { products } = useStore();
   const rail = useRef<HTMLDivElement>(null);
   const [edge, setEdge] = useState({ start: true, end: false });
-  const list = [...products].reverse();
 
   const update = () => {
     const el = rail.current;
@@ -337,7 +340,7 @@ export function NewArrivals() {
         onScroll={update}
         className="no-scrollbar mt-12 flex snap-x snap-mandatory gap-5 overflow-x-auto scroll-smooth px-5 pb-4 md:px-[max(2.5rem,calc((100vw-1320px)/2+2.5rem))]"
       >
-        {list.map((p, i) => (
+        {products.map((p, i) => (
           <motion.div
             key={p.slug}
             initial={{ opacity: 0, x: 60 }}

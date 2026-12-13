@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect } from 'react';
-import { FREE_SHIPPING_THRESHOLD, formatPrice, productImage } from '@/lib/products';
+import { FREE_SHIPPING_THRESHOLD, formatPrice, isArtwork, maxQty } from '@/lib/products';
 import { ArrowIcon, BagIcon, CloseIcon, MinusIcon, PlusIcon } from './icons';
 import { useStore } from './store';
 
@@ -130,10 +130,11 @@ export function CartDrawer() {
                           className="relative aspect-[4/5] w-24 shrink-0 overflow-hidden rounded-xl bg-mint-50"
                         >
                           <Image
-                            src={productImage(item.slug)}
-                            alt={item.product.name}
+                            src={item.product.images[0].src}
+                            alt={item.product.images[0].alt}
                             fill
-                            unoptimized
+                            sizes="96px"
+                            unoptimized={isArtwork(item.product.images[0].src)}
                             className="object-cover"
                           />
                         </Link>
@@ -172,7 +173,8 @@ export function CartDrawer() {
                               <button
                                 type="button"
                                 aria-label="Increase quantity"
-                                className="grid size-9 place-items-center text-forest-900"
+                                disabled={item.qty >= maxQty(item.product)}
+                                className="grid size-9 place-items-center text-forest-900 disabled:opacity-30"
                                 onClick={() => setQty(item.key, item.qty + 1)}
                               >
                                 <PlusIcon size={14} />

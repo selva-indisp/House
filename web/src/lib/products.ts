@@ -8,20 +8,30 @@ export type Category = {
   cover: string;
 };
 
+export type ProductImage = { src: string; alt: string };
+
 export type Product = {
   slug: string;
   name: string;
   category: CategorySlug;
+  /** What the customer pays. */
   price: number;
+  /** The full price, when there is an offer. */
   mrp?: number;
+  offerPercent?: number;
+  /** Pieces left. Not tracked for dresses and bags yet. */
+  stock?: number;
   badge?: 'New' | 'Bestseller' | 'Limited';
-  rating: number;
-  reviews: number;
+  /** Jewels have no ratings yet. */
+  rating?: number;
+  reviews?: number;
   colour: string;
   short: string;
   description: string;
   details: string[];
   sizes?: string[];
+  /** Never empty. The first is the main one. */
+  images: ProductImage[];
 };
 
 export const categories: Category[] = [
@@ -53,126 +63,8 @@ export const categories: Category[] = [
 
 const SIZES = ['XS', 'S', 'M', 'L', 'XL'];
 
-export const products: Product[] = [
-  // Jewels
-  {
-    slug: 'meenakshi-temple-haaram',
-    name: 'Meenakshi Temple Haaram',
-    category: 'jewels',
-    price: 4499,
-    mrp: 5299,
-    badge: 'Bestseller',
-    rating: 4.9,
-    reviews: 212,
-    colour: 'Antique gold & ruby',
-    short: 'A two-layer temple haaram with a ruby drop pendant and pearl fringe.',
-    description:
-      'Inspired by the temple jewellery of Madurai, the Meenakshi haaram layers a fine bead chain over a longer strand of lotus charms, meeting at a ruby-red drop pendant finished with a fringe of pearls.',
-    details: [
-      'Brass base with 1-micron antique gold plating',
-      'Hand-set synthetic rubies and shell pearls',
-      'Long strand: 28 in · short strand: 18 in',
-      'Adjustable dori closure',
-    ],
-  },
-  {
-    slug: 'emerald-dew-choker',
-    name: 'Emerald Dew Choker',
-    category: 'jewels',
-    price: 2799,
-    mrp: 3199,
-    badge: 'New',
-    rating: 4.8,
-    reviews: 64,
-    colour: 'Gold & emerald',
-    short: 'A sculpted choker of alternating emerald and crystal stones.',
-    description:
-      'Our signature green, set close to the collarbone. Alternating emerald-toned and clear stones catch the light, while a soft fringe of pearls sways with every turn.',
-    details: [
-      'Brass base with high-polish gold plating',
-      'Emerald-toned glass and cubic zirconia',
-      'Fits 12–14 in with adjustable chain',
-      'Nickel and lead free',
-    ],
-  },
-  {
-    slug: 'nila-sapphire-pendant',
-    name: 'Nila Sapphire Pendant',
-    category: 'jewels',
-    price: 1899,
-    rating: 4.7,
-    reviews: 88,
-    colour: 'Gold & sapphire blue',
-    short: 'A sapphire-blue drop on a delicate bead chain, for everyday shine.',
-    description:
-      'Named after the moon, Nila is a quiet everyday piece: a marquise sapphire-blue stone framed in gold, finished with a single pearl and strung on a fine bead chain.',
-    details: [
-      '925 silver with 18k gold vermeil',
-      'Lab-created sapphire',
-      'Chain length 18 in with 2 in extender',
-      'Comes in a gift-ready keepsake box',
-    ],
-  },
-  {
-    slug: 'mayil-pearl-jhumkas',
-    name: 'Mayil Pearl Jhumkas',
-    category: 'jewels',
-    price: 1299,
-    mrp: 1599,
-    badge: 'Bestseller',
-    rating: 4.9,
-    reviews: 341,
-    colour: 'Gold, emerald & pearl',
-    short: 'Classic bell jhumkas with a floral stud and pearl fringe.',
-    description:
-      'Light enough to dance in. A floral stud with an emerald centre leads to a hand-engraved bell, edged with a row of swinging pearls.',
-    details: [
-      'Lightweight hollow-cast brass, gold plated',
-      'Shell pearls and emerald-toned stones',
-      'Drop length 2.2 in · 11 g per earring',
-      'Push-back closure',
-    ],
-  },
-  {
-    slug: 'kanchana-bangle-stack',
-    name: 'Kanchana Bangle Stack',
-    category: 'jewels',
-    price: 1699,
-    rating: 4.6,
-    reviews: 97,
-    colour: 'Gold & mint enamel',
-    short: 'A set of four: two gold bands and two mint enamel bangles.',
-    description:
-      'Four bangles made to be worn together: two polished gold bands bookending a pair of mint enamel bangles studded with tiny stones.',
-    details: [
-      'Set of 4 bangles',
-      'Gold-plated brass with hand-painted enamel',
-      'Sizes 2.4, 2.6 and 2.8',
-      'Wipe clean with a soft cloth',
-    ],
-    sizes: ['2.4', '2.6', '2.8'],
-  },
-  {
-    slug: 'aadhya-emerald-ring',
-    name: 'Aadhya Emerald Ring',
-    category: 'jewels',
-    price: 999,
-    mrp: 1199,
-    badge: 'New',
-    rating: 4.7,
-    reviews: 45,
-    colour: 'Gold & emerald',
-    short: 'A cocktail ring with a faceted emerald-cut stone and side accents.',
-    description:
-      'A statement in one gesture: a faceted emerald-toned centre stone held by four claws and flanked by tiny crystals on a polished band.',
-    details: [
-      'Adjustable band, fits sizes 10–16',
-      'Gold-plated brass',
-      'Emerald-toned cubic zirconia',
-      'Anti-tarnish coating',
-    ],
-  },
-
+/** Dresses and bags aren't in Contentful yet. Jewels come from the bff: see catalogue.ts. */
+const hardcoded: Omit<Product, 'images'>[] = [
   // Dresses
   {
     slug: 'vanya-anarkali',
@@ -362,28 +254,36 @@ export const products: Product[] = [
   },
 ];
 
+/** Artwork in public/products. */
 export function productImage(slug: string, alt = false): string {
   return `/products/${slug}${alt ? '-alt' : ''}.svg`;
 }
 
-export function getProduct(slug: string): Product | undefined {
-  return products.find((p) => p.slug === slug);
+/** Artwork is served as it is. Photos from Contentful go through Next.js image optimization. */
+export function isArtwork(src: string): boolean {
+  return src.endsWith('.svg');
 }
+
+export const dressesAndBags: Product[] = hardcoded.map((p) => ({
+  ...p,
+  images: [productImage(p.slug), productImage(p.slug, true)].map((src) => ({ src, alt: p.name })),
+}));
 
 export function getCategory(slug: string): Category | undefined {
   return categories.find((c) => c.slug === slug);
 }
 
-export function productsIn(category: CategorySlug): Product[] {
-  return products.filter((p) => p.category === category);
-}
-
 export function discountPercent(p: Product): number | null {
   if (!p.mrp || p.mrp <= p.price) return null;
-  return Math.round(((p.mrp - p.price) / p.mrp) * 100);
+  return p.offerPercent ?? Math.round(((p.mrp - p.price) / p.mrp) * 100);
 }
 
-export function related(p: Product, count = 4): Product[] {
+/** The most of one piece a bag can hold. 0 means sold out. */
+export function maxQty(p: Product): number {
+  return Math.max(0, Math.min(p.stock ?? 10, 10));
+}
+
+export function related(p: Product, products: Product[], count = 4): Product[] {
   const same = products.filter((x) => x.category === p.category && x.slug !== p.slug);
   const others = products.filter((x) => x.category !== p.category);
   return [...same, ...others].slice(0, count);

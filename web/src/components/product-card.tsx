@@ -3,7 +3,7 @@
 import { AnimatePresence, motion } from 'motion/react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { discountPercent, formatPrice, type Product, productImage } from '@/lib/products';
+import { discountPercent, formatPrice, isArtwork, maxQty, type Product } from '@/lib/products';
 import { BagIcon, HeartIcon } from './icons';
 import { useStore } from './store';
 
@@ -69,6 +69,8 @@ export function ProductCard({
   const { add } = useStore();
   const off = discountPercent(product);
   const needsSize = Boolean(product.sizes?.length);
+  const soldOut = maxQty(product) === 0;
+  const [front, back = front] = product.images;
 
   return (
     <article className="group relative">
@@ -79,25 +81,30 @@ export function ProductCard({
           aria-label={product.name}
         >
           <Image
-            src={productImage(product.slug)}
-            alt={product.name}
+            src={front.src}
+            alt={front.alt}
             fill
-            unoptimized
+            unoptimized={isArtwork(front.src)}
             priority={priority}
             sizes="(min-width: 1024px) 25vw, 50vw"
             className="object-cover transition-[transform,opacity] duration-[1.2s] ease-silk group-hover:scale-[1.06] group-hover:opacity-0"
           />
           <Image
-            src={productImage(product.slug, true)}
+            src={back.src}
             alt=""
             aria-hidden
             fill
-            unoptimized
+            unoptimized={isArtwork(back.src)}
             sizes="(min-width: 1024px) 25vw, 50vw"
             className="scale-[1.12] object-cover opacity-0 transition-[transform,opacity] duration-[1.2s] ease-silk group-hover:scale-100 group-hover:opacity-100"
           />
         </Link>
         <div className="pointer-events-none absolute left-3 top-3 flex flex-col items-start gap-1.5">
+          {soldOut && (
+            <span className="rounded-full bg-ivory px-3 py-1 text-[0.62rem] font-semibold uppercase tracking-[0.18em] text-forest-900">
+              Sold out
+            </span>
+          )}
           {product.badge && (
             <span className="rounded-full bg-forest-900 px-3 py-1 text-[0.62rem] font-semibold uppercase tracking-[0.18em] text-ivory">
               {product.badge}
@@ -112,7 +119,7 @@ export function ProductCard({
 
         <WishButton slug={product.slug} className="absolute right-3 top-3" />
 
-        {needsSize ? (
+        {soldOut ? null : needsSize ? (
           <Link
             href={`/product/${product.slug}`}
             tabIndex={-1}
@@ -145,7 +152,7 @@ export function ProductCard({
             <Price product={product} />
           </div>
         </div>
-        {!needsSize && (
+        {!needsSize && !soldOut && (
           <button
             type="button"
             onClick={() => add(product.slug)}

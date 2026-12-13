@@ -4,6 +4,7 @@ import { ReactLenis, useLenis } from 'lenis/react';
 import { MotionConfig } from 'motion/react';
 import { usePathname } from 'next/navigation';
 import { type ReactNode, useEffect, useState } from 'react';
+import type { Product } from '@/lib/products';
 import { CartDrawer } from './cart-drawer';
 import { StoreProvider } from './store';
 
@@ -17,7 +18,7 @@ function ScrollToTopOnNavigate() {
   return null;
 }
 
-export function Providers({ children }: { children: ReactNode }) {
+export function Providers({ products, children }: { products: Product[]; children: ReactNode }) {
   const [smooth, setSmooth] = useState(true);
 
   useEffect(() => {
@@ -30,7 +31,7 @@ export function Providers({ children }: { children: ReactNode }) {
 
   const content = (
     <MotionConfig reducedMotion="user" transition={{ ease: [0.22, 1, 0.36, 1] }}>
-      <StoreProvider>
+      <StoreProvider products={products}>
         {children}
         <CartDrawer />
       </StoreProvider>

@@ -11,12 +11,15 @@ import {
   useRef,
   useState,
 } from 'react';
-import { getProduct, type Product } from '@/lib/products';
+import { maxQty, type Product } from '@/lib/products';
 
 export type CartLine = { slug: string; size?: string; qty: number };
 export type CartItem = CartLine & { product: Product; key: string };
 
 type Store = {
+  /** Everything in the shop. */
+  products: Product[];
+  getProduct: (slug: string) => Product | undefined;
   items: CartItem[];
   count: number;
   subtotal: number;
@@ -56,17 +59,25 @@ function write(key: string, value: unknown) {
   }
 }
 
-export function StoreProvider({ children }: { children: ReactNode }) {
+export function StoreProvider({
+  products,
+  children,
+}: {
+  products: Product[];
+  children: ReactNode;
+}) {
+  const bySlug = useMemo(() => new Map(products.map((p) => [p.slug, p])), [products]);
+  const getProduct = useCallback((slug: string) => bySlug.get(slug), [bySlug]);
   const [lines, setLines] = useState<CartLine[]>([]);
-  const [wishlist, setWishlist] = useState<string[]>([]);
+  const [wished, setWished] = useState<string[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
   const [toasts, setToasts] = useState<{ id: number; message: string }[]>([]);
   const hydrated = useRef(false);
   const toastId = useRef(0);
 
   useEffect(() => {
-    setLines(read<CartLine[]>(CART_KEY, []).filter((l) => getProduct(l.slug)));
-    setWishlist(read<string[]>(WISH_KEY, []).filter((s) => getProduct(s)));
+    setLines(read<CartLine[]>(CART_KEY, []));
+    setWished(read<string[]>(WISH_KEY, []));
     hydrated.current = true;
   }, []);
 
@@ -75,8 +86,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [lines]);
 
   useEffect(() => {
-    if (hydrated.current) write(WISH_KEY, wishlist);
-  }, [wishlist]);
+    if (hydrated.current) write(WISH_KEY, wished);
+  }, [wished]);
 
   const toast = useCallback((message: string) => {
     const id = ++toastId.current;
@@ -84,17 +95,23 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     window.setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 2600);
   }, []);
 
-  const add = useCallback<Store['add']>((slug, opts) => {
-    const qty = opts?.qty ?? 1;
-    setLines((prev) => {
-      const existing = prev.find((l) => l.slug === slug && l.size === opts?.size);
-      if (existing) {
-        return prev.map((l) => (l === existing ? { ...l, qty: Math.min(l.qty + qty, 10) } : l));
-      }
-      return [...prev, { slug, size: opts?.size, qty }];
-    });
-    if (opts?.openCart !== false) setCartOpen(true);
-  }, []);
+  const add = useCallback<Store['add']>(
+    (slug, opts) => {
+      const product = getProduct(slug);
+      const max = product ? maxQty(product) : 10;
+      if (max === 0) return;
+      const qty = Math.min(opts?.qty ?? 1, max);
+      setLines((prev) => {
+        const existing = prev.find((l) => l.slug === slug && l.size === opts?.size);
+        if (existing) {
+          return prev.map((l) => (l === existing ? { ...l, qty: Math.min(l.qty + qty, max) } : l));
+        }
+        return [...prev, { slug, size: opts?.size, qty }];
+      });
+      if (opts?.openCart !== false) setCartOpen(true);
+    },
+    [getProduct],
+  );
 
   const setQty = useCallback((key: string, qty: number) => {
     setLines((prev) =>
@@ -110,19 +127,24 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const toggleWish = useCallback(
     (slug: string) => {
-      const has = wishlist.includes(slug);
+      const has = wished.includes(slug);
       toast(has ? 'Removed from wishlist' : 'Saved to your wishlist');
-      setWishlist((prev) => (has ? prev.filter((s) => s !== slug) : [...prev, slug]));
+      setWished((prev) => (has ? prev.filter((s) => s !== slug) : [...prev, slug]));
     },
-    [toast, wishlist],
+    [toast, wished],
   );
 
   const value = useMemo<Store>(() => {
     const items = lines.flatMap((l) => {
       const product = getProduct(l.slug);
-      return product ? [{ ...l, product, key: lineKey(l.slug, l.size) }] : [];
+      // Stock can drop after a piece was added. Sold-out and removed pieces aren't shown.
+      const qty = product ? Math.min(l.qty, maxQty(product)) : 0;
+      return product && qty > 0 ? [{ ...l, qty, product, key: lineKey(l.slug, l.size) }] : [];
     });
+    const wishlist = wished.filter((s) => getProduct(s));
     return {
+      products,
+      getProduct,
       items,
       count: items.reduce((n, i) => n + i.qty, 0),
       subtotal: items.reduce((n, i) => n + i.qty * i.product.price, 0),
@@ -137,7 +159,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       isWished: (slug) => wishlist.includes(slug),
       toast,
     };
-  }, [lines, wishlist, cartOpen, add, setQty, remove, toggleWish, toast]);
+  }, [products, getProduct, lines, wished, cartOpen, add, setQty, remove, toggleWish, toast]);
 
   return (
     <StoreContext.Provider value={value}>

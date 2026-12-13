@@ -8,7 +8,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { BagIcon, CheckIcon, ChevronIcon, CloseIcon } from '@/components/icons';
 import { useStore } from '@/components/store';
-import { formatPrice, getProduct, type Product, productImage } from '@/lib/products';
+import { formatPrice, isArtwork, maxQty, type Product } from '@/lib/products';
 import {
   INSTAGRAM_URL,
   type Reel,
@@ -85,10 +85,11 @@ function ShopItem({ product, compact = false }: { product: Product; compact?: bo
         className={`relative shrink-0 overflow-hidden rounded-xl bg-mint-100 ${compact ? 'size-12' : 'size-16'}`}
       >
         <Image
-          src={productImage(product.slug)}
-          alt={product.name}
+          src={product.images[0].src}
+          alt={product.images[0].alt}
           fill
-          unoptimized
+          sizes="64px"
+          unoptimized={isArtwork(product.images[0].src)}
           className="object-cover"
         />
       </Link>
@@ -101,7 +102,9 @@ function ShopItem({ product, compact = false }: { product: Product; compact?: bo
         </Link>
         <p className="mt-0.5 text-xs text-ivory/65">{formatPrice(product.price)}</p>
       </div>
-      {needsSize ? (
+      {maxQty(product) === 0 ? (
+        <span className="shrink-0 text-xs text-ivory/65">Sold out</span>
+      ) : needsSize ? (
         <Link
           href={`/product/${product.slug}`}
           className="shrink-0 rounded-full border border-gold/60 px-3 py-2 text-[0.6rem] font-semibold uppercase tracking-[0.16em] text-gold-soft transition-colors hover:bg-gold hover:text-forest-950"
@@ -159,6 +162,7 @@ export function ReelPlayer({
   const [moved, setMoved] = useState(false);
   if (!moved && index !== openedAt) setMoved(true);
   const linked = !moved && index === openedAt;
+  const { getProduct } = useStore();
   const products = reel.products.map(getProduct).filter((p): p is Product => Boolean(p));
 
   const go = useCallback(

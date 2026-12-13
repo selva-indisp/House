@@ -3,6 +3,7 @@ import { Bodoni_Moda, Cormorant_Garamond, Manrope } from 'next/font/google';
 import { Footer } from '@/components/footer';
 import { Header } from '@/components/header';
 import { Providers } from '@/components/providers';
+import { getProducts } from '@/lib/catalogue';
 import './globals.css';
 
 const cormorant = Cormorant_Garamond({
@@ -37,14 +38,14 @@ export const viewport: Viewport = {
   themeColor: '#0f3d2b',
 };
 
-export default function RootLayout({ children }: LayoutProps<'/'>) {
+export default async function RootLayout({ children }: LayoutProps<'/'>) {
   return (
     <html
       lang="en"
       className={`${cormorant.variable} ${bodoni.variable} ${manrope.variable} antialiased`}
     >
       <body className="min-h-dvh">
-        <Providers>
+        <Providers products={await getProducts()}>
           <Header />
           <main>{children}</main>
           <Footer />
