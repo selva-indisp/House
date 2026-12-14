@@ -93,11 +93,15 @@ export function AccountButton({
             </p>
             <button
               type="button"
-              onClick={() => {
+              onClick={async () => {
                 setMenuOpen(false);
-                logOut();
                 button.current?.focus();
-                toast('You’re logged out');
+                try {
+                  await logOut();
+                  toast('You’re logged out');
+                } catch {
+                  toast('We couldn’t log you out. Please try again.');
+                }
               }}
               className="link-draw mt-4 text-sm font-semibold text-forest-800"
             >

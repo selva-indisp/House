@@ -3,14 +3,7 @@
 import { useLenis } from 'lenis/react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import {
-  createAccount,
-  logInWithGoogle,
-  RESEND_SECONDS,
-  sendCode,
-  type User,
-  verifyCode,
-} from '@/lib/auth';
+import { createAccount, RESEND_SECONDS, sendCode, type User, verifyCode } from '@/lib/auth';
 import { CloseIcon } from '../icons';
 import { Crest } from '../logo';
 import { Arch } from './arch';
@@ -92,6 +85,13 @@ function Dialog() {
     };
   }, [lenis]);
 
+  // Pressing Back at Google can bring this page back as it was, with the button still busy.
+  useEffect(() => {
+    const onShow = (e: PageTransitionEvent) => e.persisted && setBusy(null);
+    window.addEventListener('pageshow', onShow);
+    return () => window.removeEventListener('pageshow', onShow);
+  }, []);
+
   useEffect(() => {
     if (step !== 'welcome') return;
     const timer = window.setTimeout(closeLogin, WELCOME_MS);
@@ -137,6 +137,15 @@ function Dialog() {
     logIn(user);
     setWelcome({ name: user.name, returning });
     go('welcome');
+  }
+
+  function goToGoogle() {
+    setBusy('google');
+    setError('');
+    const { pathname, search, hash } = window.location;
+    const next = encodeURIComponent(pathname + search + hash);
+    // Not a Next.js link: those load in advance, which would start a login nobody asked for.
+    window.location.assign(`/auth/google?next=${next}`);
   }
 
   function send(reason: 'send' | 'resend') {
@@ -234,7 +243,7 @@ function Dialog() {
                       if (sent.phone === phone && Date.now() < sent.resendAt) go('code');
                       else send('send');
                     }}
-                    onGoogle={() => run('google', logInWithGoogle, (user) => finish(user, true))}
+                    onGoogle={goToGoogle}
                     busy={busy === 'send' || busy === 'google' ? busy : null}
                     error={error}
                     onError={setError}

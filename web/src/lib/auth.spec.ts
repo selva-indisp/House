@@ -1,12 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  cleanPhone,
-  createAccount,
-  formatPhone,
-  isMobile,
-  logInWithGoogle,
-  verifyCode,
-} from './auth';
+import { cleanPhone, createAccount, formatPhone, isMobile, verifyCode } from './auth';
 
 describe('cleanPhone', () => {
   it.each([
@@ -72,9 +65,5 @@ describe('pretend login', () => {
     const user = await settle(createAccount('9876543210', '  Asha  '));
     expect(user).toEqual({ name: 'Asha', phone: '9876543210' });
     expect(await settle(verifyCode('9876543210', '123456'))).toEqual({ ok: true, user });
-  });
-
-  it('logs in with Google', async () => {
-    expect((await settle(logInWithGoogle())).name).toBeTruthy();
   });
 });

@@ -1,11 +1,15 @@
 /**
- * Login rules, plus pretend versions of the login calls.
+ * Login rules, plus pretend versions of the phone login calls. Google login is real: see
+ * google-login.ts.
  *
- * No text is sent and Google is never contacted. Any code works except {@link WRONG_CODE}.
+ * No text is sent. Any code works except {@link WRONG_CODE}.
  * Replace the bodies of the async functions with calls to the bff before this goes live.
  */
 
 export type User = { name: string; phone?: string; email?: string };
+
+/** Says only that someone is logged in. Scripts can read it; the session itself they can't. */
+export const LOGGED_IN_COOKIE = 'hoab_in';
 
 export const CODE_LENGTH = 6;
 export const RESEND_SECONDS = 30;
@@ -51,9 +55,4 @@ export async function createAccount(phone: string, name: string): Promise<User> 
   const user = { name: name.trim(), phone };
   accounts.set(phone, user);
   return user;
-}
-
-export async function logInWithGoogle(): Promise<User> {
-  await wait(1100);
-  return { name: 'Asha', email: 'asha@example.com' };
 }
