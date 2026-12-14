@@ -5,7 +5,7 @@ import { Newsletter } from './newsletter';
 
 const HELP = [
   'Shipping & delivery',
-  'Returns & exchanges',
+  'Returns & refunds',
   'Size guide',
   'Jewellery care',
   'Contact us',

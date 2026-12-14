@@ -11,6 +11,32 @@ import { useStore } from './store';
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
+const JEWEL_CARE = [
+  'Avoid contact with water, perfume and chemicals.',
+  'Remove before showering or swimming.',
+  'Store in a dry jewellery pouch.',
+  'Keep away from moisture and direct sunlight.',
+  'Clean gently with a soft, dry cloth.',
+];
+
+const RETURNS = [
+  'Returns are accepted only for damaged, defective or incorrect products.',
+  'Report any issue within 48 hours of delivery.',
+  'A complete, continuous, unedited unboxing video from start to end is mandatory for damage or missing-item claims.',
+  'Used, worn or altered products are not eligible for return or exchange.',
+  'Approved refunds will be processed within 5–7 business days after verification.',
+];
+
+function BulletList({ items }: { items: string[] }) {
+  return (
+    <ul className="list-disc space-y-1.5 pl-5">
+      {items.map((item) => (
+        <li key={item}>{item}</li>
+      ))}
+    </ul>
+  );
+}
+
 function Gallery({ product }: { product: Product }) {
   const views = product.images;
   const [active, setActive] = useState(0);
@@ -343,7 +369,8 @@ export function ProductDetail({ product }: { product: Product }) {
             in 2–4 days
           </li>
           <li className="flex items-center gap-3">
-            <ReturnIcon size={20} className="text-forest-600" /> Easy 7-day returns and exchanges
+            <ReturnIcon size={20} className="shrink-0 text-forest-600" /> Returns for damaged,
+            defective or incorrect items, reported within 48 hours
           </li>
         </motion.ul>
 
@@ -352,26 +379,27 @@ export function ProductDetail({ product }: { product: Product }) {
             items={[
               {
                 title: 'Details',
-                body: (
-                  <ul className="list-disc space-y-1.5 pl-5">
-                    {product.details.map((d) => (
-                      <li key={d}>{d}</li>
-                    ))}
-                  </ul>
-                ),
+                body: <BulletList items={product.details} />,
               },
               {
                 title: 'Care',
                 body:
-                  product.category === 'jewels'
-                    ? 'Keep away from perfume, water and sweat. Wipe with a soft dry cloth after wear and store in the pouch provided.'
-                    : product.category === 'dresses'
-                      ? 'Follow the wash instructions on the label. Store folded in a muslin cloth, away from direct sunlight.'
-                      : 'Store stuffed in its dust bag to keep the shape. Spot clean gently with a dry cloth.',
+                  product.category === 'jewels' ? (
+                    <BulletList items={JEWEL_CARE} />
+                  ) : product.category === 'dresses' ? (
+                    'Follow the wash instructions on the label. Store folded in a muslin cloth, away from direct sunlight.'
+                  ) : (
+                    'Store stuffed in its dust bag to keep the shape. Spot clean gently with a dry cloth.'
+                  ),
               },
               {
                 title: 'Shipping & returns',
-                body: 'Orders ship within 2–4 working days, gift-wrapped. Returns are accepted within 7 days of delivery for unused items with tags.',
+                body: (
+                  <>
+                    <p className="mb-3">Orders ship within 2–4 working days, gift-wrapped.</p>
+                    <BulletList items={RETURNS} />
+                  </>
+                ),
               },
             ]}
           />

@@ -14,7 +14,6 @@ const ANNOUNCEMENTS = [
   'Free shipping on orders above ₹1,999',
   'Handcrafted with love in India',
   'New arrivals every Friday',
-  'Easy 7-day returns',
   'Gift wrapping on every order',
 ];
 

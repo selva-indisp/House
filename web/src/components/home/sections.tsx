@@ -431,8 +431,8 @@ const PROMISES = [
   },
   {
     icon: ReturnIcon,
-    title: '7-day returns',
-    text: 'Changed your mind? Send it back, no questions asked.',
+    title: 'Arrived damaged?',
+    text: 'Damaged, defective or wrong item? Tell us within 48 hours of delivery.',
   },
   {
     icon: ShieldIcon,
