@@ -58,12 +58,12 @@ describe('toProduct', () => {
 
   it('uses every photo when there are photos, in order', () => {
     const photos = [
-      { url: 'https://images.ctfassets.net/a.jpg', alt: 'Front', width: 1, height: 1 },
-      { url: 'https://images.ctfassets.net/b.jpg', alt: 'Side', width: 1, height: 1 },
+      { url: 'https://blob/1.png?v=1', alt: 'Front' },
+      { url: 'https://blob/2.png?v=1', alt: 'Side' },
     ];
     expect(toProduct({ ...jewel, photos }).images).toEqual([
-      { src: 'https://images.ctfassets.net/a.jpg', alt: 'Front' },
-      { src: 'https://images.ctfassets.net/b.jpg', alt: 'Side' },
+      { src: 'https://blob/1.png?v=1', alt: 'Front' },
+      { src: 'https://blob/2.png?v=1', alt: 'Side' },
     ]);
   });
 

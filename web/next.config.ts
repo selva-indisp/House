@@ -5,8 +5,10 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   images: {
-    // Photos uploaded in Contentful.
-    remotePatterns: [{ protocol: 'https', hostname: 'images.ctfassets.net', search: '' }],
+    // Jewel photos in our Vercel Blob store. Their addresses end in ?v=..., so any search is allowed.
+    remotePatterns: [
+      { protocol: 'https', hostname: 'qfbsn94ay2tkuc2y.public.blob.vercel-storage.com' },
+    ],
   },
   turbopack: {
     rules: {

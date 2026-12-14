@@ -51,7 +51,6 @@ export type JewelSkeleton = {
     price: EntryFieldTypes.Integer;
     offerPercent?: EntryFieldTypes.Integer;
     quantity: EntryFieldTypes.Integer;
-    photos?: EntryFieldTypes.Array<EntryFieldTypes.AssetLink>;
     badge?: EntryFieldTypes.Symbol<Badge>;
     colour: EntryFieldTypes.Symbol;
     sizes?: EntryFieldTypes.Array<EntryFieldTypes.Symbol>;
@@ -85,17 +84,15 @@ export class TagGroup {
 }
 
 export class Photo {
-  @ApiProperty({ example: 'https://images.ctfassets.net/space/id/haaram.jpg' })
+  @ApiProperty({
+    example:
+      'https://store-id.public.blob.vercel-storage.com/necklaces/temple-haaram/1.png?v=1797261529767',
+    description: 'The full address. It changes when the photo is replaced.',
+  })
   url: string;
 
-  @ApiProperty({ example: 'Temple haaram on a stand' })
+  @ApiProperty({ example: 'Temple haaram', description: "The jewel's name." })
   alt: string;
-
-  @ApiProperty({ type: Number, nullable: true, example: 1600 })
-  width: number | null;
-
-  @ApiProperty({ type: Number, nullable: true, example: 2000 })
-  height: number | null;
 }
 
 export class JewelCategory {

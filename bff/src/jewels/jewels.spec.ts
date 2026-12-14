@@ -4,6 +4,7 @@ import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppModule } from '../app.module.js';
 import { CONTENTFUL_CLIENT } from '../contentful/contentful.module.js';
+import { Photos } from '../photos/photos.js';
 
 const getEntries = vi.fn();
 
@@ -40,15 +41,19 @@ const jewel = (id: string, fields: Record<string, unknown> = {}) =>
 describe('jewels', () => {
   let app: INestApplication;
   let content: Record<string, unknown[]>;
+  let urls: Map<string, string[]>;
 
   beforeEach(async () => {
     content = {};
+    urls = new Map();
     getEntries.mockReset().mockImplementation(async (query: { content_type: string }) => ({
       items: content[query.content_type] ?? [],
     }));
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(CONTENTFUL_CLIENT)
       .useValue({ getEntries, withoutUnresolvableLinks: { getEntries } })
+      .overrideProvider(Photos)
+      .useValue({ urls: async () => urls })
       .compile();
     app = moduleRef.createNestApplication();
     await app.init();
@@ -82,20 +87,10 @@ describe('jewels', () => {
           sizes: ['2.4'],
           stones: [ruby, pearl],
           occasions: [bridal],
-          photos: [
-            {
-              fields: {
-                title: 'IMG_001',
-                description: 'Haaram on a stand',
-                file: {
-                  url: '//images.ctfassets.net/a.jpg',
-                  details: { image: { width: 800, height: 1000 } },
-                },
-              },
-            },
-          ],
         }),
       ];
+
+      urls.set('necklaces/haaram', ['https://blob/1.png?v=1', 'https://blob/2.png?v=1']);
 
       const res = await get('/jewels').expect(200);
 
@@ -113,12 +108,8 @@ describe('jewels', () => {
           colour: 'Gold',
           sizes: ['2.4'],
           photos: [
-            {
-              url: 'https://images.ctfassets.net/a.jpg',
-              alt: 'Haaram on a stand',
-              width: 800,
-              height: 1000,
-            },
+            { url: 'https://blob/1.png?v=1', alt: 'Haaram' },
+            { url: 'https://blob/2.png?v=1', alt: 'Haaram' },
           ],
           tags: [
             {
@@ -155,16 +146,13 @@ describe('jewels', () => {
       });
     });
 
-    it('uses the jewel name when a photo has no description', async () => {
-      content.jewel = [
-        jewel('ring', { photos: [{ fields: { title: 'IMG_1', file: { url: '//x/a.jpg' } } }] }),
-      ];
+    it('finds photos by the entry ID when the slug is blank', async () => {
+      urls.set('necklaces/id-ring', ['https://blob/1.png?v=1']);
+      content.jewel = [jewel('ring', { slug: undefined })];
 
       const [body] = (await get('/jewels').expect(200)).body;
 
-      expect(body.photos).toEqual([
-        { url: 'https://x/a.jpg', alt: 'ring', width: null, height: null },
-      ]);
+      expect(body.photos).toEqual([{ url: 'https://blob/1.png?v=1', alt: 'ring' }]);
     });
 
     describe('filters', () => {

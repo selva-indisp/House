@@ -21,7 +21,8 @@ export type Jewel = {
   badge: 'New' | 'Bestseller' | 'Limited' | null;
   colour: string;
   sizes: string[];
-  photos: { url: string; alt: string; width: number | null; height: number | null }[];
+  /** In display order. Empty when the website should show its default artwork. */
+  photos: { url: string; alt: string }[];
   shortLine: string;
   description: string;
   details: string[];

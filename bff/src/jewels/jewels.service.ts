@@ -1,14 +1,14 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
-import type { Asset, Entry } from 'contentful';
+import type { Entry } from 'contentful';
 import { CONTENTFUL_CLIENT, type ContentfulClient } from '../contentful/contentful.module.js';
 import { readContentful } from '../contentful/read-contentful.js';
+import { Photos } from '../photos/photos.js';
 import {
   type FilterOptions,
   type Jewel,
   type JewelCategorySkeleton,
   type JewelQuery,
   type JewelSkeleton,
-  type Photo,
   TAG_TYPES,
   TAGS,
   type Tag,
@@ -17,25 +17,31 @@ import {
   type TagType,
 } from './jewel.types.js';
 
-// Links to unpublished entries and photos come back as undefined instead of as broken links.
+// Links to unpublished entries come back as undefined instead of as broken links.
 type Resolved = 'WITHOUT_UNRESOLVABLE_LINKS';
 type TagEntry = Entry<TagSkeleton, Resolved>;
 
 @Injectable()
 export class JewelsService {
-  constructor(@Inject(CONTENTFUL_CLIENT) private readonly contentful: ContentfulClient) {}
+  constructor(
+    @Inject(CONTENTFUL_CLIENT) private readonly contentful: ContentfulClient,
+    private readonly photos: Photos,
+  ) {}
 
   async findAll(query: JewelQuery = {}): Promise<Jewel[]> {
     // 1000 is the most Contentful returns at once. A larger catalogue would need paging here.
-    const { items } = await readContentful('jewels', () =>
-      this.contentful.withoutUnresolvableLinks.getEntries<JewelSkeleton>({
-        content_type: 'jewel',
-        order: ['-sys.createdAt'],
-        include: 1,
-        limit: 1000,
-      }),
-    );
-    return items.map(toJewel).filter(matches(query));
+    const [{ items }, photos] = await Promise.all([
+      readContentful('jewels', () =>
+        this.contentful.withoutUnresolvableLinks.getEntries<JewelSkeleton>({
+          content_type: 'jewel',
+          order: ['-sys.createdAt'],
+          include: 1,
+          limit: 1000,
+        }),
+      ),
+      this.photos.urls(),
+    ]);
+    return items.map((entry) => toJewel(entry, photos)).filter(matches(query));
   }
 
   async findOne(slug: string): Promise<Jewel> {
@@ -77,11 +83,16 @@ export class JewelsService {
   }
 }
 
-function toJewel({ sys, fields }: Entry<JewelSkeleton, Resolved>): Jewel {
+function toJewel(
+  { sys, fields }: Entry<JewelSkeleton, Resolved>,
+  photos: Map<string, string[]>,
+): Jewel {
   const offerPercent = fields.offerPercent ?? null;
+  const slug = fields.slug || sys.id;
+  const urls = photos.get(`${fields.category?.fields.slug}/${slug}`) ?? [];
   return {
     id: sys.id,
-    slug: fields.slug || sys.id,
+    slug,
     name: fields.name,
     category: fields.category
       ? { name: fields.category.fields.name, slug: fields.category.fields.slug }
@@ -93,7 +104,7 @@ function toJewel({ sys, fields }: Entry<JewelSkeleton, Resolved>): Jewel {
     badge: fields.badge ?? null,
     colour: fields.colour,
     sizes: fields.sizes ?? [],
-    photos: toPhotos(fields.photos, fields.name),
+    photos: urls.map((url) => ({ url, alt: fields.name })),
     tags: TAG_TYPES.map((tag) => toGroup(tag, toTags(fields[TAGS[tag].field]))).filter(hasItems),
     shortLine: fields.shortLine,
     description: fields.description,
@@ -107,23 +118,6 @@ const hasItems = ({ items }: TagGroup) => items.length > 0;
 
 function toTags(entries: (TagEntry | undefined)[] = []): Tag[] {
   return entries.flatMap((e) => (e ? [{ label: e.fields.label, slug: e.fields.slug }] : []));
-}
-
-function toPhotos(assets: (Asset<Resolved> | undefined)[] = [], jewelName: string): Photo[] {
-  return assets.flatMap((asset) => {
-    const file = asset?.fields.file;
-    if (!file) return [];
-    return [
-      {
-        // Contentful leaves out the protocol: //images.ctfassets.net/...
-        url: `https:${file.url}`,
-        // The title defaults to the file name, so only a written description is used.
-        alt: asset.fields.description || jewelName,
-        width: file.details?.image?.width ?? null,
-        height: file.details?.image?.height ?? null,
-      },
-    ];
-  });
 }
 
 /** Any chosen value within a type is enough, but every type used must match. */
