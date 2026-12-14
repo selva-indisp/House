@@ -14,12 +14,13 @@ export function setupDocs(app: INestApplication) {
   const config = new DocumentBuilder()
     .setTitle('House of AB API')
     .setDescription(
-      'Content for the House of AB website, read from Contentful. Every request needs the `x-api-key` header.',
+      'Content and login for the House of AB website. Content comes from Contentful, customers from AWS Cognito. Every request needs the `x-api-key` header.',
     )
     .setVersion('1.0')
     // Relative, so the page always calls the server it was opened on.
     .addServer('/')
     .addApiKey({ type: 'apiKey', in: 'header', name: 'x-api-key' }, 'x-api-key')
+    .addBearerAuth({ type: 'http', scheme: 'bearer' }, 'session')
     .addSecurityRequirements('x-api-key')
     .build();
 

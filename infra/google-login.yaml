@@ -1,0 +1,133 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  Customer login with Google through Cognito. Create it without the Google
+  values first, then add them. See docs/google-login-setup.md.
+
+Metadata:
+  AWSToolsMetrics:
+    AWSAgentToolkit: aws-cloudformation@3
+
+Parameters:
+  DomainPrefix:
+    Type: String
+    Description: Start of the login address, as in PREFIX.auth.REGION.amazoncognito.com
+    AllowedPattern: '[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?'
+  GoogleClientId:
+    Type: String
+    Default: ''
+    Description: Client ID from Google Cloud. Empty until the Google client exists.
+  GoogleClientSecret:
+    Type: String
+    Default: ''
+    NoEcho: true
+    Description: Client secret from Google Cloud. Type it in the AWS console only.
+
+Conditions:
+  HasGoogle: !And
+    - !Not [!Equals [!Ref GoogleClientId, '']]
+    - !Not [!Equals [!Ref GoogleClientSecret, '']]
+
+Resources:
+  UserPool:
+    Type: AWS::Cognito::UserPool
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: the customer list. Google gives no phone number, so no attribute is required
+        must:
+          - never change UsernameAttributes or Schema, a live pool cannot change them and a new one has no customers
+    Properties:
+      UserPoolName: house-customers
+      UserPoolTier: ESSENTIALS
+      DeletionProtection: ACTIVE
+      UsernameAttributes:
+        - email
+        - phone_number
+      AccountRecoverySetting:
+        RecoveryMechanisms:
+          - Name: admin_only
+            Priority: 1
+
+  Domain:
+    Type: AWS::Cognito::UserPoolDomain
+    Properties:
+      UserPoolId: !Ref UserPool
+      Domain: !Ref DomainPrefix
+      ManagedLoginVersion: 2
+
+  Google:
+    Type: AWS::Cognito::UserPoolIdentityProvider
+    Condition: HasGoogle
+    Properties:
+      UserPoolId: !Ref UserPool
+      ProviderName: Google
+      ProviderType: Google
+      ProviderDetails:
+        client_id: !Ref GoogleClientId
+        client_secret: !Ref GoogleClientSecret
+        authorize_scopes: openid email profile
+      AttributeMapping:
+        email: email
+        email_verified: email_verified
+        name: name
+
+  WebClient:
+    Type: AWS::Cognito::UserPoolClient
+    Condition: HasGoogle
+    DependsOn: Google
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: the bff logs customers in with this client & its secret
+        must:
+          - keep RefreshTokenValidity at 14 days, the website cookie lasts as long
+          - keep GenerateSecret true, changing it replaces the client & logs everyone out
+    Properties:
+      UserPoolId: !Ref UserPool
+      ClientName: house-web
+      GenerateSecret: true
+      SupportedIdentityProviders:
+        - Google
+      AllowedOAuthFlowsUserPoolClient: true
+      AllowedOAuthFlows:
+        - code
+      AllowedOAuthScopes:
+        - openid
+        - email
+        - profile
+      CallbackURLs:
+        - https://anbudanbhuvi.com/auth/callback
+        - http://localhost:3000/auth/callback
+      ExplicitAuthFlows:
+        - ALLOW_REFRESH_TOKEN_AUTH
+      EnableTokenRevocation: true
+      PreventUserExistenceErrors: ENABLED
+      RefreshTokenValidity: 14
+      AccessTokenValidity: 60
+      IdTokenValidity: 60
+      TokenValidityUnits:
+        RefreshToken: days
+        AccessToken: minutes
+        IdToken: minutes
+
+  LoginStyle:
+    Type: AWS::Cognito::ManagedLoginBranding
+    Condition: HasGoogle
+    Properties:
+      UserPoolId: !Ref UserPool
+      ClientId: !Ref WebClient
+      UseCognitoProvidedValues: true
+
+Outputs:
+  UserPoolId:
+    Value: !Ref UserPool
+  LoginAddress:
+    Description: COGNITO_DOMAIN in the bff, and the JavaScript origin in Google
+    Value: !Sub https://${Domain}.auth.${AWS::Region}.amazoncognito.com
+  GoogleRedirectUri:
+    Description: Authorised redirect URI in Google
+    Value: !Sub https://${Domain}.auth.${AWS::Region}.amazoncognito.com/oauth2/idpresponse
+  WebClientId:
+    Condition: HasGoogle
+    Description: COGNITO_CLIENT_ID in the bff
+    Value: !Ref WebClient

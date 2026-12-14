@@ -66,15 +66,25 @@ describe('docs', () => {
     it('describes every endpoint', async () => {
       const { paths } = await spec();
       expect(Object.keys(paths).sort()).toEqual([
+        '/auth/google/finish',
+        '/auth/google/start',
+        '/auth/logout',
+        '/auth/me',
         '/jewels',
         '/jewels/filters',
         '/jewels/{slug}',
         '/users',
       ]);
-      for (const path of Object.values(paths)) {
-        expect(path.get?.summary).toBeTruthy();
-        expect(path.get?.responses).toHaveProperty('401');
-        expect(path.get?.responses).toHaveProperty('502');
+      const operations = Object.values(paths).flatMap(({ get, post }) =>
+        [get, post].filter((operation) => operation !== undefined),
+      );
+      expect(operations).toHaveLength(8);
+      for (const operation of operations) {
+        expect(operation.summary).toBeTruthy();
+        expect(operation.responses).toHaveProperty('401');
+        // Starting a login is the only one that calls no other service.
+        if (operation === paths['/auth/google/start'].post) continue;
+        expect(operation.responses).toHaveProperty('502');
       }
     });
 

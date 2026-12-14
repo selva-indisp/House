@@ -31,6 +31,8 @@ In this project, `src/main.ts` creates the app and listens on `PORT` (4000 by de
 
 Every endpoint requires the `x-api-key` header to match `BFF_API_KEY`: `ApiKeyGuard` is registered for the whole app, so new endpoints are protected without extra code. `src/contentful` holds the only Contentful client; inject `CONTENTFUL_CLIENT` to read content. `src/config/env.ts` lists the environment variables the app needs to start.
 
+`src/auth` is customer login with Google. `Cognito` is the only class that talks to AWS Cognito; every failure is an `AuthError` with a `code` that the website turns into a message. Without the Cognito settings the app still starts and login answers 503. Set-up: `docs/google-login-setup.md` in the repo root.
+
 `src/photos` reads jewel photos from Vercel Blob, at `<category slug>/<jewel slug>/<number>.png`. It lists the whole store at most once an hour, because listings count towards a monthly limit: don't list per request or per jewel. Uploading and replacing photos: `docs/jewel-photos.md` in the repo root.
 
 `src/logging` logs every request, every call to another service and every response, with durations and one ID per request. Wrap a call to a new outside service in `traceCall`. Values are hidden unless `summary.ts` lists the field as safe: never add codes, sessions, keys or customer details there.
