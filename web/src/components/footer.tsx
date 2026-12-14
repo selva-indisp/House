@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { CONTACT_EMAIL } from '@/lib/contact';
 import { categories } from '@/lib/products';
 import { Logo } from './logo';
 import { Newsletter } from './newsletter';
@@ -65,7 +66,7 @@ export function Footer() {
               </Link>
             </li>
             <li>India</li>
-            <li>hello@anbudanbhuvi.com</li>
+            <li>{CONTACT_EMAIL}</li>
             <li>Mon–Sat · 10am – 7pm</li>
           </ul>
         </div>
@@ -79,6 +80,9 @@ export function Footer() {
         </p>
         <div className="container-x flex flex-col items-center justify-between gap-3 py-6 text-xs text-ivory/50 sm:flex-row">
           <p>© 2026 House of AB · Anbudan Bhuvi. All rights reserved.</p>
+          <Link href="/privacy" className="link-draw hover:text-ivory">
+            Privacy policy
+          </Link>
           <p>Made with love (anbudan) in India.</p>
         </div>
       </div>
