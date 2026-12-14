@@ -12,11 +12,15 @@ const EASE = [0.22, 1, 0.36, 1] as const;
 
 function Arch({
   slug,
+  href = `/product/${slug}`,
+  label = 'View product',
   className,
   delay,
   y,
 }: {
   slug: string;
+  href?: string;
+  label?: string;
   className: string;
   delay: number;
   y: ReturnType<typeof useTransform<number, number>>;
@@ -29,11 +33,7 @@ function Arch({
         transition={{ duration: 1.5, delay, ease: EASE }}
         className="relative h-full w-full overflow-hidden rounded-t-full rounded-b-3xl bg-mint-100 shadow-[0_40px_80px_-40px_rgba(8,36,26,0.55)]"
       >
-        <Link
-          href={`/product/${slug}`}
-          aria-label="View product"
-          className="group relative block h-full w-full"
-        >
+        <Link href={href} aria-label={label} className="group relative block h-full w-full">
           <Image
             src={productImage(slug)}
             alt=""
@@ -132,6 +132,8 @@ export function Hero() {
           />
           <Arch
             slug="meenakshi-temple-haaram"
+            href="/shop/jewels"
+            label="Shop jewels"
             className="right-[2%] top-0 h-[70%] w-[50%]"
             delay={0.5}
             y={yB}
